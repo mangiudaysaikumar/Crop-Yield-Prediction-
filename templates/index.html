@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Crop Yield Predictor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="bento-dashboard">
+        <aside class="bento-sidebar">
+            <header class="bento-tile brand-header slide-in-up stagger-1">
+                <h2>CropYield Prediction (Maize and IrisPotato)</h2>
+            </header>
+            <form id="predictionForm" class="control-flow">
+                <div class="bento-tile input-tile slide-in-up stagger-2">
+                    <div class="tile-header">
+                        <label for="crop_type">Crop Type</label>
+                    </div>
+                    <select id="crop_type" name="crop_type" class="ios-select">
+                        <option value="0">Zea mays (Maize)</option>
+                        <option value="1">Solanum tuberosum (Irish Potato)</option>
+                    </select>
+                </div>
+                <div class="bento-tile input-tile slide-in-up stagger-3">
+                    <div class="tile-header">
+                        <label for="historical_yield">Region Historical Mean</label>
+                        <span class="value-badge"><span id="hist_val">10.0</span> t/ha</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="40" step="0.5" value="10.0" class="ios-slider custom-range" id="historical_yield">
+                        <div class="slider-track" id="track_hist"></div>
+                    </div>
+                </div>
+                <div class="bento-tile input-tile slide-in-up stagger-4">
+                    <div class="tile-header">
+                        <label for="fertilizer">N-P-K Fertilizer</label>
+                        <span class="value-badge"><span id="fert_val">120</span> kg/ha</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="300" step="10" value="120" class="ios-slider custom-range" id="fertilizer">
+                        <div class="slider-track" id="track_fert"></div>
+                    </div>
+                </div>
+                <div class="bento-tile inputs-grid slide-in-up stagger-5">
+                    <div class="sub-tile input-tile">
+                        <div class="tile-header">
+                            <label for="soil_ph">Soil pH</label>
+                        </div>
+                        <div class="val-display" id="ph_val">6.5</div>
+                        <div class="slider-container compact">
+                            <input type="range" min="4.5" max="8.5" step="0.1" value="6.5" class="ios-slider custom-range" id="soil_ph">
+                            <div class="slider-track" id="track_ph"></div>
+                        </div>
+                    </div>
+                    <div class="sub-tile input-tile">
+                        <div class="tile-header">
+                            <label for="solar_radiation">Radiation</label>
+                        </div>
+                        <div class="val-display" id="rad_val">15.0</div>
+                        <div class="slider-container compact">
+                            <input type="range" min="10.0" max="30.0" step="0.5" value="15.0" class="ios-slider custom-range" id="solar_radiation">
+                            <div class="slider-track" id="track_rad"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bento-tile input-tile slide-in-up stagger-6">
+                    <div class="tile-header">
+                        <label for="precipitation">Cumulative Precipitation</label>
+                        <span class="value-badge"><span id="precip_val">500</span> mm</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" min="200" max="1000" step="10" value="500" class="ios-slider custom-range" id="precipitation">
+                        <div class="slider-track" id="track_precip"></div>
+                    </div>
+                </div>
+                <button type="submit" class="bento-btn slide-in-up stagger-8" id="submitBtn">Predict Crop Yield</button>
+            </form>
+        </aside>
+        <main class="bento-main">
+            <div id="loading" class="bento-tile empty-state hidden">
+                <div class="spinner"></div>
+                <h3>Analyzing Data...</h3>
+                <p>Processing farm and weather data...</p>
+            </div>
+            <div id="empty-state" class="bento-tile empty-state fade-in">
+                <div class="icon-circle">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                </div>
+                <h3>Awaiting Parameters</h3>
+                <p>Adjust the agronomic inputs and execute the model.</p>
+            </div>
+            <div id="results" class="results-bento-grid hidden fade-in">
+                <div class="bento-tile hero-tile pop-in stagger-1">
+                    <div class="hero-top">
+                        <h5>Predicted Crop Yield</h5>
+                        <div class="accuracy-badge tooltip">
+                            <span id="accuracy_value">0</span>% Accuracy
+                            <span class="tooltiptext">Confidence Score</span>
+                        </div>
+                    </div>
+                    <div class="hero-value">
+                        <span class="number" id="predicted_value">0.00</span>
+                        <span class="unit">t/ha</span>
+                    </div>
+                    <div class="hero-submetrics">
+                        <div class="submetric">
+                            <span class="sub-number" id="predicted_value_t_acre">0.00</span> 
+                            <span class="sub-unit">t/acre</span>
+                        </div>
+                        <div class="submetric-divider"></div>
+                        <div class="submetric">
+                            <span class="sub-number" id="predicted_value_q_acre">0.00</span> 
+                            <span class="sub-unit">q/acre</span>
+                        </div>
+                    </div>
+                    <div class="hero-bottom">
+                         Based on AI analysis
+                    </div>
+                </div>
+                <div class="bento-tile chart-tile pop-in stagger-2">
+                    <h5>Key Farm Factors</h5>
+                    <div class="canvas-wrapper"><canvas id="featureChart"></canvas></div>
+                </div>
+                <div class="bento-tile chart-tile wide-tile pop-in stagger-3">
+                    <h5>Weather Trends</h5>
+                    <div class="canvas-wrapper"><canvas id="temporalChart"></canvas></div>
+                </div>
+                <div class="bento-tile chart-tile pop-in stagger-4">
+                    <h5>AI Data Sources</h5>
+                    <div class="canvas-wrapper"><canvas id="influenceChart"></canvas></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/static/main.js?v=2"></script>
+</body>
+</html>
